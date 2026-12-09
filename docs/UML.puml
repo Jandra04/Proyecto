@@ -1,0 +1,379 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam packageStyle rectangle
+skinparam defaultFontSize 10
+skinparam shadowing false
+hide empty members
+title Diagrama de clases - Servicio de streaming musical
+
+package "Entidades" {
+
+  abstract class Cuenta {
+    - id : int
+    - correoElectronico : String
+    - nombreUsuario : String
+    - contrasenia : String
+    - colaReproduccion : ColaReproduccion
+    + verificarContrasenia(String) : boolean
+    + cambiarContrasenia(String, String, String) : boolean
+    + {abstract} reproducirCancion(Cancion) : void
+    + {abstract} puedeReproducirCompleta(Cancion) : boolean
+    + {abstract} getTipoCuenta() : String
+  }
+
+  class Administrador {
+    + mostrarListasUsuario(Usuario) : void
+    + reproducirLista(ListaReproduccion) : void
+  }
+
+  class Usuario {
+    - nombreCompleto : String
+    - fechaNacimiento : LocalDate
+    - nacionalidad : Nacionalidad
+    - cedula : String
+    - avatar : String
+    - coleccionUsuario : Coleccion
+    - historial : HistorialMovimientos
+    - listasReproduccion : ArrayList~ListaReproduccion~
+    + esMayorDeEdad() : boolean
+    + recargarSaldo(double) : void
+    + comprarCancion(Cancion) : boolean
+    + calificarCancion(Cancion, double) : boolean
+    + crearLista(String) : boolean
+    + agregarCancionALista(String, Cancion) : boolean
+    + buscarListasPorNombre(String) : ArrayList~ListaReproduccion~
+    + agregarACola(Reproducible) : boolean
+  }
+
+  class Cancion {
+    - id : int
+    - nombre : String
+    - fechaLanzamiento : LocalDate
+    - precio : double
+    - rutaAudio : String
+    - genero : Genero
+    - artista : Artista
+    - compositor : Compositor
+    - album : Album
+    - registroCalificaciones : Calificacion
+    - vecesComprada : int
+    - vecesAgregadaAListas : int
+    + calificar(Usuario, double) : boolean
+    + getCalificacion() : double
+    + getCaratula() : String
+    + registrarCompra() : void
+    + registrarAgregadaALista() : void
+  }
+
+  class Calificacion {
+    - valores : Map~Usuario, Double~
+    + agregar(Usuario, double) : boolean
+    + getPromedio() : double
+    + getCantidad() : int
+  }
+
+  class ListaReproduccion {
+    - id : int
+    - nombre : String
+    - fechaCreacion : LocalDate
+    - canciones : ArrayList~Cancion~
+    + agregarCancion(Cancion) : boolean
+    + eliminarCancion(Cancion) : boolean
+    + getCalificacion() : double
+  }
+
+  class ColaReproduccion {
+    - elementos : ArrayList~Reproducible~
+    + agregar(Reproducible) : boolean
+    + obtenerSiguiente() : Reproducible
+    + estaVacia() : boolean
+    + vaciarCola() : void
+  }
+
+  class Coleccion {
+    - canciones : ArrayList~Cancion~
+    + agregarCancion(Cancion) : boolean
+    + contieneCancion(Cancion) : boolean
+    + buscarPorNombre(String) : ArrayList~Cancion~
+  }
+
+  class HistorialMovimientos {
+    - recargas : ArrayList~Recarga~
+    - compras : ArrayList~Compra~
+    - saldo : double
+    + registrarRecarga(double) : void
+    + registrarBonoBienvenida() : void
+    + registrarCompra(Usuario, Cancion, double) : void
+    + getSaldo() : double
+  }
+
+  class Compra {
+    - id : int
+    - usuario : Usuario
+    - cancion : Cancion
+    - precio : double
+    - fecha : LocalDate
+  }
+
+  class Recarga {
+    - id : int
+    - monto : double
+    - fecha : LocalDate
+    - tipo : TipoRecarga
+  }
+
+  class Album {
+    + RUTA_CARATULA_POR_DEFECTO : String
+    - id : int
+    - nombre : String
+    - rutaCaratula : String
+    + getRutaCaratulaEfectiva() : String
+  }
+
+  class Artista {
+    - id : int
+    - nombre : String
+    - tipo : TipoArtista
+  }
+
+  class Compositor {
+    - id : int
+    - nombre : String
+  }
+
+  class Genero {
+    - id : int
+    - nombre : String
+  }
+
+  enum Nacionalidad {
+    COSTA_RICA
+    PANAMA
+    NICARAGUA
+    HONDURAS
+    EL_SALVADOR
+    GUATEMALA
+    MEXICO
+    COLOMBIA
+    REPUBLICA_DOMINICANA
+    ECUADOR
+  }
+
+  enum TipoArtista {
+    SOLISTA
+    BANDA
+  }
+
+  enum TipoRecarga {
+    RECARGA
+    BONO_BIENVENIDA
+  }
+}
+
+package "Interfaces" {
+  interface Buscable {
+    + buscarPorNombre(String) : ArrayList~Cancion~
+    + buscarPorGenero(String) : ArrayList~Cancion~
+    + buscarPorArtista(String) : ArrayList~Cancion~
+  }
+
+  interface Reproducible {
+    + getNombre() : String
+    + obtenerCanciones() : ArrayList~Cancion~
+  }
+}
+
+package "Excepciones" {
+  class DatosInvalidosException
+  class UsuarioDuplicadoException
+  class ContraseniaInvalidaException
+  class EdadInvalidaException
+  class CalificacionInvalidaException
+  class SaldoInsuficienteException
+  class PersistenciaException
+  class AudioException
+}
+
+package "Lógica" {
+  class Aplicacion {
+    - administrador : Administrador
+    - usuarios : ArrayList~Usuario~
+    - catalogo : ArrayList~Cancion~
+    + hayAdministrador() : boolean
+    + registrarAdministrador(String, String, String, String) : Administrador
+    + registrarUsuarioValidado(String, String, String, String, String, LocalDate, Nacionalidad, String, String) : Usuario
+    + iniciarSesion(String, String) : Cuenta
+    + agregarCancion(Administrador, Cancion) : boolean
+    + obtenerTop3MejorCalificadas() : ArrayList~Cancion~
+    + obtenerTop3MasCompradas() : ArrayList~Cancion~
+    + obtenerTop3MasAgregadasAListas() : ArrayList~Cancion~
+  }
+}
+
+package "Acceso a datos" {
+  class ConexionBD {
+    + {static} getConnection() : Connection
+  }
+
+  interface AdministradorDAO {
+    + existe() : boolean
+    + guardar(Administrador) : void
+    + buscar() : Administrador
+    + actualizarContrasenia(int, String) : void
+  }
+
+  interface UsuarioDAO {
+    + guardar(Usuario) : void
+    + actualizarSaldo(int, double) : void
+    + buscarPorNombreUsuario(String) : Usuario
+    + listar() : ArrayList~Usuario~
+  }
+
+  interface CancionDAO {
+    + guardar(Cancion) : void
+    + eliminar(int) : boolean
+    + listar() : ArrayList~Cancion~
+    + buscarPorGenero(String) : ArrayList~Cancion~
+  }
+
+  interface ListaReproduccionDAO {
+    + guardar(int, ListaReproduccion) : void
+    + listarPorUsuario(int, Map) : ArrayList~ListaReproduccion~
+    + agregarCancion(int, int) : void
+    + eliminarCancion(int, int) : void
+  }
+
+  interface CompraDAO {
+    + guardar(int, int, double, double) : int
+    + listarPorUsuario(int) : ArrayList~CompraRegistro~
+  }
+
+  interface RecargaDAO {
+    + guardar(int, Recarga) : void
+    + listarPorUsuario(int) : ArrayList~Recarga~
+  }
+
+  interface CalificacionDAO {
+    + guardar(int, int, double) : void
+    + listarTodas() : ArrayList~CalificacionRegistro~
+  }
+
+  class AdministradorDAOMySQL
+  class UsuarioDAOMySQL
+  class CancionDAOMySQL
+  class ListaReproduccionDAOMySQL
+  class CompraDAOMySQL
+  class RecargaDAOMySQL
+  class CalificacionDAOMySQL
+
+  class Persistencia {
+    + cargarAplicacion() : Aplicacion
+    + guardarAdministrador(Administrador) : void
+    + guardarUsuario(Usuario) : void
+    + guardarCancion(Cancion) : void
+    + guardarCalificacion(Usuario, Cancion, double) : void
+    + guardarLista(Usuario, ListaReproduccion) : void
+    + actualizarContrasenia(Cuenta) : void
+  }
+
+  class CompraRegistro <<record>>
+  class CalificacionRegistro <<record>>
+}
+
+package "Controlador y vista" {
+  class ControladorAplicacion {
+    - vista : VistaConsola
+    - persistencia : Persistencia
+    - reproductor : ReproductorAudio
+    - aplicacion : Aplicacion
+    + iniciar() : void
+  }
+
+  class VistaConsola {
+    + mostrarMenuPrincipal() : void
+    + pedirUsuario() : UsuarioForm
+    + pedirCancion() : CancionForm
+    + seleccionarCancion(ArrayList~Cancion~, String) : Cancion
+    + mostrarTop3(ArrayList~Cancion~, ArrayList~Cancion~, ArrayList~Cancion~) : void
+  }
+
+  class Main {
+    + {static} main(String[]) : void
+  }
+}
+
+package "Infraestructura" {
+  class ReproductorAudio {
+    + reproducirCompleto(String) : void
+    + reproducirVistaPrevia(String, int) : void
+  }
+}
+
+Cuenta <|-- Administrador
+Cuenta <|-- Usuario
+Cuenta "1" *-- "1" ColaReproduccion
+Usuario "1" *-- "1" HistorialMovimientos
+Usuario "1" *-- "1" Coleccion
+Usuario "1" o-- "0..*" ListaReproduccion
+HistorialMovimientos "1" *-- "0..*" Compra
+HistorialMovimientos "1" *-- "0..*" Recarga
+ListaReproduccion "1" o-- "0..*" Cancion
+Cancion "1" *-- "1" Calificacion
+Cancion "0..*" --> "1" Album
+Cancion "0..*" --> "1" Artista
+Cancion "0..*" --> "1" Compositor
+Cancion "0..*" --> "1" Genero
+Calificacion "0..*" --> "1" Usuario
+Calificacion "0..*" --> "1" Cancion
+Compra "0..*" --> "1" Usuario
+Compra "0..*" --> "1" Cancion
+
+Aplicacion "1" o-- "0..1" Administrador
+Aplicacion "1" o-- "0..*" Usuario
+Aplicacion "1" o-- "0..*" Cancion
+Aplicacion ..|> Buscable
+Cancion ..|> Reproducible
+ListaReproduccion ..|> Reproducible
+Coleccion ..|> Buscable
+
+ControladorAplicacion --> Aplicacion
+ControladorAplicacion --> Persistencia
+ControladorAplicacion --> VistaConsola
+ControladorAplicacion --> ReproductorAudio
+Main --> ControladorAplicacion
+
+Persistencia --> AdministradorDAO
+Persistencia --> UsuarioDAO
+Persistencia --> CancionDAO
+Persistencia --> ListaReproduccionDAO
+Persistencia --> CompraDAO
+Persistencia --> RecargaDAO
+Persistencia --> CalificacionDAO
+
+AdministradorDAOMySQL ..|> AdministradorDAO
+UsuarioDAOMySQL ..|> UsuarioDAO
+CancionDAOMySQL ..|> CancionDAO
+ListaReproduccionDAOMySQL ..|> ListaReproduccionDAO
+CompraDAOMySQL ..|> CompraDAO
+RecargaDAOMySQL ..|> RecargaDAO
+CalificacionDAOMySQL ..|> CalificacionDAO
+
+AdministradorDAOMySQL --> ConexionBD
+UsuarioDAOMySQL --> ConexionBD
+CancionDAOMySQL --> ConexionBD
+ListaReproduccionDAOMySQL --> ConexionBD
+CompraDAOMySQL --> ConexionBD
+RecargaDAOMySQL --> ConexionBD
+CalificacionDAOMySQL --> ConexionBD
+
+DatosInvalidosException <|-- UsuarioDuplicadoException
+DatosInvalidosException <|-- ContraseniaInvalidaException
+DatosInvalidosException <|-- EdadInvalidaException
+DatosInvalidosException <|-- CalificacionInvalidaException
+Exception <|-- DatosInvalidosException
+Exception <|-- SaldoInsuficienteException
+Exception <|-- PersistenciaException
+Exception <|-- AudioException
+
+@enduml
